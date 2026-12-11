@@ -1,57 +1,86 @@
-# ---------- Python ----------
+
+# ==============================
+# Python Environment
+# ==============================
+venv/
+.venv/
+env/
+ENV/
+
+# ==============================
+# Python Cache Files
+# ==============================
 __pycache__/
 *.py[cod]
-*.egg-info/
-.pytest_cache/
-.ruff_cache/
-.ipynb_checkpoints/
+*$py.class
+*.so
 
-# ---------- Virtual environments ----------
-.venv/
-venv/
-env/
-
-# ---------- Secrets and credentials (never commit these) ----------
+# ==============================
+# Environment Variables / Secrets
+# ==============================
 .env
 .env.*
-*.pem
-*.key
-.aws/
-credentials
-kaggle.json
+!.env.example
 
-# ---------- Data (large, and not for Git) ----------
+# ==============================
+# Jupyter Notebook
+# ==============================
+.ipynb_checkpoints/
+
+# ==============================
+# Data Files
+# ==============================
 data/
 *.csv
-!tests/**/*.csv
+*.parquet
+*.xlsx
 
-# ---------- MLflow (local tracking server files) ----------
+# ==============================
+# Model Artifacts
+# ==============================
+model_artifact/
+*.pkl
+*.joblib
+*.h5
+*.pt
+*.pth
+
+# ==============================
+# MLflow
+# ==============================
+mlflow.db
 mlruns/
 mlartifacts/
-mlflow.db
-*.db
 
-# ---------- Generated outputs ----------
-age_slices.csv
-*_evaluation.png
-permutation_importance.png
-monitoring/*.html
+# ==============================
+# Logs and Monitoring Outputs
+# ==============================
+*.log
+logs/
+monitoring/reports/
 
-# ---------- Local AWS setup files ----------
-trust.json
-gh-trust.json
-gh-policy.json
+# ==============================
+# Testing and Coverage
+# ==============================
+.pytest_cache/
+.coverage
+htmlcov/
 
-# ---------- Docker ----------
-*.tar
-
-# ---------- Editors and OS ----------
+# ==============================
+# IDE Settings
+# ==============================
 .vscode/
 .idea/
+
+# ==============================
+# OS Files
+# ==============================
 .DS_Store
 Thumbs.db
 
-# ---------- NOTE ----------
-# model_artifact/ is intentionally NOT ignored.
-# GitHub Actions needs model.joblib and metadata.json to run tests
-# and to build the Docker image (see Day 3, Step 0).
+# ==============================
+# Temporary Files
+# ==============================
+*.tmp
+*.bak
+*.swp
