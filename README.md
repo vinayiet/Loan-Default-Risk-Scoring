@@ -1,11 +1,11 @@
 # Loan Default Risk Scoring: an end-to-end MLOps project
 
-![Python](https://img.shields.io/badge/python-3.11-blue)
+![Python](https://img.shields.io/badge/python-3.14-blue)
 ![Status](https://img.shields.io/badge/status-in%20progress-orange)
 
 A machine learning project that scores loan applicants for default risk. The goal is a service that returns a **Low / Medium / High** risk band through an API, built with the practices of a production ML system: data validation, experiment tracking, a model registry, careful evaluation, a tested API, containers, CI/CD and monitoring.
 
-> **Project status:** model development, experiment tracking and evaluation are **complete**. The serving, deployment and monitoring stages are **in progress** (see [Status and roadmap](#status-and-roadmap)). Nothing in this README claims a stage that is not built yet.
+> **Project status:** data validation, model training, experiment tracking, model registry and evaluation are **complete**, and the approved model has been exported for serving. The serving, packaging, CI/CD and monitoring pieces are **in progress**, and the **AWS deployment has not been done yet** (see [Status and roadmap](#status-and-roadmap)). This README does not claim a deployed service.
 
 ---
 
@@ -18,7 +18,7 @@ A machine learning project that scores loan applicants for default risk. The goa
 | **Tuning** | XGBoost tuned with Optuna (15 trials), each trial logged as a nested MLflow run |
 | **Validation** | 5-fold stratified cross-validation for model selection; the test set used only for the final report |
 | **Quality** | Test ROC-AUC **0.876**, PR-AUC **0.42** (the default rate is about 7%, so roughly 6x better than chance) |
-| **Tracking** | Parameters, metrics, plots and models logged in MLflow; models versioned in the MLflow Model Registry |
+| **Tracking and registry** | Parameters, metrics, plots and models logged in MLflow; models versioned in the MLflow Model Registry; the chosen model exported to `model_artifact/` |
 | **Evaluation depth** | ROC, precision-recall and calibration curves, confusion matrix, subgroup (age) analysis and permutation importance, all saved as run artifacts |
 
 ---
@@ -40,19 +40,20 @@ A lender reviews every loan application by hand. The aim is to score each applic
 | Data cleaning and validation (Pandera) | Done |
 | Baselines and model comparison | Done |
 | Hyperparameter tuning (Optuna) with MLflow tracking | Done |
-| Model registry (MLflow) | Done |
+| Model registry (MLflow) and export to `model_artifact/` | Done |
 | Evaluation: curves, calibration, subgroup analysis, importance | Done |
-| Cost-based decision threshold | In progress |
-| FastAPI service with Pydantic validation and tests | Planned |
-| Docker image on the AWS Lambda base image | Planned |
-| Amazon ECR + AWS Lambda deployment (Function URL) | Planned |
-| GitHub Actions CI/CD with OIDC and a smoke test | Planned |
-| CloudWatch logging and alarm | Planned |
-| Drift monitoring (Evidently, PSI) | Planned |
+| Cost-based decision threshold and calibration | In progress |
+| FastAPI service with input validation | In progress |
+| Automated tests (`tests/`) | In progress |
+| Docker image and Docker Compose setup | In progress |
+| GitHub Actions workflow (`.github/`) | In progress |
+| Drift monitoring (`monitoring/`) | In progress |
+| Amazon ECR + AWS Lambda deployment (public HTTPS endpoint) | **Not started** |
+| CloudWatch logging and alarm, post-deploy smoke test | **Not started** |
 
 ### Target architecture
 
-Completed stages are shaded; dashed boxes are planned.
+Completed stages are shaded green, work in progress is shaded yellow, and dashed boxes are not started.
 
 ```mermaid
 flowchart LR
@@ -60,24 +61,26 @@ flowchart LR
     B --> C["Train: LogReg, RandomForest, XGBoost + Optuna"]
     C --> D[("MLflow tracking + model registry")]
     D --> E["Evaluation: curves, slices, importance"]
-    D -- "champion alias" --> F["export_model.py"]
-    F --> G["FastAPI + Docker (Lambda base)"]
+    D -- "champion alias" --> F["Export to model_artifact/"]
+    F --> G["FastAPI + Docker"]
     G --> H["Amazon ECR"]
     H --> I["AWS Lambda + Function URL"]
-    J["GitHub Actions CI/CD (OIDC)"] -.-> G
+    J["GitHub Actions CI/CD"] -.-> G
     I --> K["CloudWatch logs + alarms"]
-    K --> L["Evidently + PSI drift reports"]
+    G --> L["Drift reports (Evidently, PSI)"]
 
     classDef done fill:#d4edda,stroke:#2e7d32,color:#000;
+    classDef wip fill:#fff3cd,stroke:#b8860b,color:#000;
     classDef planned fill:#fff,stroke:#888,stroke-dasharray:5 5,color:#555;
-    class A,B,C,D,E done;
-    class F,G,H,I,J,K,L planned;
+    class A,B,C,D,E,F done;
+    class G,J,L wip;
+    class H,I,K planned;
 ```
 
 **Design decisions behind the plan**
 
 - **The whole pipeline is the product.** Imputation and the model are saved as one scikit-learn `Pipeline`, so training and serving use identical preprocessing.
-- **MLflow stays outside the serving environment.** The approved model will be exported from the registry and baked into the container, so production serves one immutable, known version.
+- **MLflow stays outside the serving environment.** The approved model is exported from the registry into `model_artifact/` and baked into the container, so production serves one immutable, known version.
 - **Select with cross-validation, report with the test set,** so the test score stays an honest estimate.
 
 ---
@@ -105,7 +108,7 @@ At a threshold of 0.5 on the test set:
 | **Repaid** | 22,159 | 5,717 |
 | **Defaulted** | 427 | 1,575 |
 
-Recall is **78.7%** (about 4 in 5 defaulters caught), precision is **21.6%**, and **24.4%** of applicants are flagged. The 0.5 cut-off is a placeholder: the right threshold depends on the relative cost of a missed defaulter and a wrongly flagged applicant, and selecting it from an explicit cost ratio is the next step.
+Recall is **78.7%** (about 4 in 5 defaulters caught), precision is **21.6%**, and **24.4%** of applicants are flagged. The 0.5 cut-off is a placeholder: the right threshold depends on the relative cost of a missed defaulter and a wrongly flagged applicant, and selecting it from an explicit cost ratio is in progress.
 
 ### What drives the predictions
 
@@ -132,17 +135,18 @@ This is a **learning and portfolio project, not a lending system**, and it must 
   Younger applicants really do default more often, which explains part of the gap, but most flagged young applicants are still false alarms. Age can also be a restricted attribute in lending in some jurisdictions. A real system would need fairness testing, legal review and possibly removing or constraining this feature.
 - **The data is old and external.** It comes from a public competition, not a specific lender, and has no timestamp, so drift over time cannot be tested with real data.
 - **Real labels arrive late.** Actual default outcomes take about two years to observe.
+- **Not deployed.** There is no public endpoint yet, so there is no live latency or availability data.
 
 ---
 
 ## Run it yourself
 
-**Prerequisites:** Python 3.11 and Git.
+**Prerequisites:** Python 3.11 and Git. Docker is needed only for the container pieces.
 
 ```bash
 git clone https://github.com/<your-username>/loan-risk-mlops.git
 cd loan-risk-mlops
-python -m venv .venv && source .venv/bin/activate
+python -m venv venv && source venv/bin/activate
 pip install -r requirements-dev.txt
 ```
 
@@ -159,22 +163,30 @@ pip install -r requirements-dev.txt
    ```
 4. Open `http://127.0.0.1:5000` to compare runs, view the evaluation plots under the `xgb_optuna` run's **Artifacts**, and see the registered model `loan-default-model`.
 
+The `Makefile` collects the common commands as shortcuts.
+
 ---
 
 ## Project structure
 
 ```
 loan-risk-mlops/
-├── src/
-│   ├── data.py             # load, clean, validate (Pandera), split
-│   ├── train.py            # pipelines, Optuna tuning, MLflow logging
-│   └── evaluate.py         # ROC/PR/calibration plots, age slices, permutation importance
+├── .github/                # GitHub Actions workflow (in progress)
 ├── data/                   # raw and processed data (not committed)
-├── requirements-dev.txt
+├── model_artifact/         # exported model for serving
+├── monitoring/             # drift monitoring (in progress)
+├── notebooks/              # exploratory data analysis
+├── src/                    # data, training, evaluation and serving code
+├── tests/                  # automated tests (in progress)
+├── Dockerfile              # container image for serving
+├── docker-compose.yaml     # local services
+├── Makefile                # command shortcuts
+├── requirements.txt        # serving dependencies
+├── requirements-dev.txt    # training and development dependencies
 └── README.md
 ```
 
-Planned additions: `src/app.py` (FastAPI + Lambda handler), `src/schemas.py`, `tests/`, `Dockerfile`, `Makefile`, `monitoring/` and `.github/workflows/`.
+`mlartifacts/`, `mlflow.db` and `venv/` are local files and are not committed.
 
 ---
 
@@ -192,15 +204,16 @@ Planned additions: `src/app.py` (FastAPI + Lambda handler), `src/schemas.py`, `t
 ## What I am building next
 
 1. Choose the decision threshold from an explicit cost ratio and calibrate the probabilities.
-2. Build the FastAPI service with input validation and tests (including a check that the API gives the same score as the saved pipeline).
-3. Package it in a Docker image and deploy to AWS Lambda through Amazon ECR.
-4. Automate tests and deployment with GitHub Actions using OIDC, plus a post-deploy smoke test.
-5. Add structured logging, an alarm and drift reports.
+2. Finish the FastAPI service and its tests, including a check that the API gives the same score as the saved pipeline.
+3. Build the Docker image on the AWS Lambda base and deploy it through Amazon ECR to AWS Lambda.
+4. Complete the GitHub Actions pipeline with OIDC authentication and a post-deploy smoke test.
+5. Add structured logging, a CloudWatch alarm and drift reports.
 
 ---
 
 ## Tech stack
 
-**Used so far:** Python 3.11, pandas, scikit-learn, XGBoost, Optuna, Pandera, MLflow, matplotlib.
-**Planned:** FastAPI, Pydantic, Mangum, pytest, Docker, Amazon ECR, AWS Lambda, Amazon CloudWatch, GitHub Actions, Evidently.
+**Used so far:** Python 3.13, pandas, scikit-learn, XGBoost, Optuna, Pandera, MLflow, matplotlib.
+**In progress:** FastAPI, Pydantic, pytest, Docker, GitHub Actions, Evidently.
+**Planned:** Amazon ECR, AWS Lambda, Mangum, Amazon CloudWatch.
 
