@@ -1,0 +1,34 @@
+loan-risk-mlops/
+├── data/ # gitignored (raw/ and processed/)
+├── notebooks/01
+_
+eda.ipynb
+├── src/
+│ ├── data.py # load + clean + validate
+│ ├── train.py # pipelines, Optuna, MLflow
+│ ├── export
+_
+model.py # registry -> model
+artifact/
+_
+│ ├── schemas.py # Pydantic request/response
+│ └── app.py # FastAPI + Mangum
+├── monitoring/drift
+_
+report.py # Evidently
+├── tests/
+│ ├── test
+_
+data.py
+│ └── test
+_
+api.py
+9 / 80
+├── docker-compose.yml # optional MLflow + Postgres
+├── Dockerfile
+├── Makefile
+├── requirements.txt # serving dependencies (slim)
+├── requirements-dev.txt # training + dev dependencies
+├──
+.github/workflows/deploy.yml
+└── README.md 

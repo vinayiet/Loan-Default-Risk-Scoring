@@ -1,0 +1,19 @@
+{
+  "name": "loan-default-model",
+  "version": "3",
+  "run_id": "38de3b0ca6d340fbb9586a5fa243f3e1",
+  "features": [
+    "utilization",
+    "age",
+    "late_30_59",
+    "debt_ratio",
+    "monthly_income",
+    "open_credit_lines",
+    "late_90",
+    "real_estate_loans",
+    "late_60_89",
+    "dependents"
+  ],
+  "low_threshold": 0.2,
+  "high_threshold": 0.5
+}

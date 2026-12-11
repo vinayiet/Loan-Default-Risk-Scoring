@@ -1,0 +1,57 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ---------- Virtual environments ----------
+.venv/
+venv/
+env/
+
+# ---------- Secrets and credentials (never commit these) ----------
+.env
+.env.*
+*.pem
+*.key
+.aws/
+credentials
+kaggle.json
+
+# ---------- Data (large, and not for Git) ----------
+data/
+*.csv
+!tests/**/*.csv
+
+# ---------- MLflow (local tracking server files) ----------
+mlruns/
+mlartifacts/
+mlflow.db
+*.db
+
+# ---------- Generated outputs ----------
+age_slices.csv
+*_evaluation.png
+permutation_importance.png
+monitoring/*.html
+
+# ---------- Local AWS setup files ----------
+trust.json
+gh-trust.json
+gh-policy.json
+
+# ---------- Docker ----------
+*.tar
+
+# ---------- Editors and OS ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---------- NOTE ----------
+# model_artifact/ is intentionally NOT ignored.
+# GitHub Actions needs model.joblib and metadata.json to run tests
+# and to build the Docker image (see Day 3, Step 0).
